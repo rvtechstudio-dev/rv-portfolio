@@ -159,17 +159,14 @@ router.post('/', async (req, res) => {
       message: messageValue,
     });
 
-    let emailStatus = { sent: false };
-    try {
-      emailStatus = await sendEnquiryNotification(newEnquiry);
-    } catch (mailError) {
+    // Background me email bhejein taaki form submit turant response de
+    sendEnquiryNotification(newEnquiry).catch((mailError) => {
       console.error('Error sending enquiry email notification:', mailError.message);
-    }
+    });
 
     return res.status(201).json({
       success: true,
       message: 'Enquiry submitted successfully',
-      emailSent: emailStatus.sent,
       enquiry: newEnquiry,
     });
   } catch (error) {

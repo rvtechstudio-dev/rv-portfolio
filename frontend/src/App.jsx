@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
@@ -21,6 +21,10 @@ function ProtectedAdminRoute({ children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    fetch('https://rv-portfolio-2zc7.onrender.com/api/contact').catch(() => {});
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
