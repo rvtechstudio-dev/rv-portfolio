@@ -6,7 +6,7 @@ const projects = [
     num: '01',
     title: 'GymFlow Automation',
     desc: 'Gym membership and renewal reminder automation dashboard designed to streamline client follow-ups and recurring operations.',
-    demoUrl: 'https://gymflow-automation-demo.onrender.com',
+    demoUrl: 'https://gymflow-automation-demo.vercel.app/',
   },
   {
     num: '02',
