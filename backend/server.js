@@ -37,7 +37,7 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Request logger (helps verify requests hit backend)
+// Request logger
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
   next();
@@ -81,23 +81,27 @@ app.use((req, res) => {
   });
 });
 
-// MongoDB Connection & Server Start
+// Start HTTP server immediately so health/ping checks respond fast
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
+
+// MongoDB Connection with fast timeouts & keepalive
 const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
 
 if (!MONGO_URI) {
   console.error('Missing MONGO_URI in backend/.env');
-  process.exit(1);
-}
-
-mongoose
-  .connect(MONGO_URI)
-  .then(() => {
-    console.log('MongoDB Connected Successfully');
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
+} else {
+  mongoose
+    .connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 8000,
+      socketTimeoutMS: 15000,
+      maxPoolSize: 10,
+    })
+    .then(() => {
+      console.log('MongoDB Connected Successfully');
+    })
+    .catch((err) => {
+      console.error('MongoDB Connection Error:', err.message);
     });
-  })
-  .catch((err) => {
-    console.error('MongoDB Connection Error:', err.message);
-    process.exit(1);
-  });
+}
