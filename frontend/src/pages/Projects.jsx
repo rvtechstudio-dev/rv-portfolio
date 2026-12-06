@@ -18,7 +18,7 @@ const projects = [
     num: '03',
     title: 'RV Tech Studio Showcase',
     desc: 'Agency portfolio, service packages, and client enquiry platform built with modern React UI and scalable backend integration.',
-    demoUrl: 'https://rv-tech-studio.vercel.app',
+    demoUrl: 'https://rv-portfolio-zeta.vercel.app',
   },
 ];
 
