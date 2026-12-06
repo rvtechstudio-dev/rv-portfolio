@@ -31,13 +31,74 @@ function getContactModel() {
   return mongoose.model('Contact', fallbackSchema);
 }
 
+function buildEnquiryHtml(enquiry) {
+  return `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111;">
+      <h2>New Enquiry — RV Tech Studio</h2>
+      <p><strong>Name:</strong> ${enquiry.name}</p>
+      <p><strong>Email:</strong> ${enquiry.email}</p>
+      <p><strong>Phone:</strong> ${enquiry.phone || 'Not provided'}</p>
+      <p><strong>Service:</strong> ${enquiry.service || 'Not selected'}</p>
+      <p><strong>Estimated Budget:</strong> ${enquiry.budget || 'Not selected'}</p>
+      <p><strong>Project Details:</strong></p>
+      <p style="background:#f4f4f4;padding:12px;border-radius:6px;">${enquiry.message}</p>
+    </div>
+  `;
+}
+
 async function sendEnquiryNotification(enquiry) {
+  const resendApiKey = process.env.RESEND_API_KEY;
   const emailUser = process.env.EMAIL_USER || process.env.GMAIL_USER;
   const emailPass = process.env.EMAIL_PASS || process.env.GMAIL_APP_PASSWORD;
   const adminEmail = process.env.ADMIN_EMAIL || emailUser;
+  const fromEmail = process.env.FROM_EMAIL || 'onboarding@resend.dev';
 
+  const subject = `New Project Enquiry from ${enquiry.name} (${enquiry.service || 'General'})`;
+  const html = buildEnquiryHtml(enquiry);
+
+  // Primary: Resend HTTP API (works reliably on Render over HTTPS port 443)
+  if (resendApiKey) {
+    if (!adminEmail) {
+      console.warn('Email notification skipped: ADMIN_EMAIL or EMAIL_USER is not set');
+      return { sent: false, reason: 'missing_recipient' };
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          from: `RV Tech Studio <${fromEmail}>`,
+          to: [adminEmail],
+          reply_to: enquiry.email,
+          subject,
+          html,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Resend API error (${response.status}): ${errText}`);
+      }
+
+      return { sent: true, provider: 'resend' };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  // Fallback: Gmail SMTP via Nodemailer
   if (!emailUser || !emailPass) {
-    console.warn('Email notification skipped: EMAIL_USER or EMAIL_PASS is not set in backend/.env');
+    console.warn(
+      'Email notification skipped: RESEND_API_KEY or EMAIL_USER/EMAIL_PASS is not set'
+    );
     return { sent: false, reason: 'missing_credentials' };
   }
 
@@ -45,6 +106,9 @@ async function sendEnquiryNotification(enquiry) {
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
     auth: {
       user: emailUser,
       pass: emailPass,
@@ -58,22 +122,11 @@ async function sendEnquiryNotification(enquiry) {
     from: `"RV Tech Studio" <${emailUser}>`,
     to: adminEmail,
     replyTo: enquiry.email,
-    subject: `New Project Enquiry from ${enquiry.name} (${enquiry.service || 'General'})`,
-    html: `
-      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111;">
-        <h2>New Enquiry — RV Tech Studio</h2>
-        <p><strong>Name:</strong> ${enquiry.name}</p>
-        <p><strong>Email:</strong> ${enquiry.email}</p>
-        <p><strong>Phone:</strong> ${enquiry.phone || 'Not provided'}</p>
-        <p><strong>Service:</strong> ${enquiry.service || 'Not selected'}</p>
-        <p><strong>Estimated Budget:</strong> ${enquiry.budget || 'Not selected'}</p>
-        <p><strong>Project Details:</strong></p>
-        <p style="background:#f4f4f4;padding:12px;border-radius:6px;">${enquiry.message}</p>
-      </div>
-    `,
+    subject,
+    html,
   });
 
-  return { sent: true };
+  return { sent: true, provider: 'gmail_smtp' };
 }
 
 // POST new enquiry from Contact page
