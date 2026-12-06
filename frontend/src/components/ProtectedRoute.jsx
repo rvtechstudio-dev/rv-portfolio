@@ -1,0 +1,14 @@
+import React, { useContext } from 'react';
+import { Navigate } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+
+const ProtectedRoute = ({ children }) => {
+  const { admin, loading } = useContext(AuthContext);
+
+  if (loading) return <div style={{ textAlign: 'center', padding: '100px', color: '#fff' }}>Loading...</div>;
+  if (!admin) return <Navigate to="/admin/login" replace />;
+
+  return children;
+};
+
+export default ProtectedRoute;

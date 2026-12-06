@@ -1,0 +1,11 @@
+:root {
+  --bg-primary: #080B16;
+  --bg-secondary: #10172A;
+  --color-blue: #2563EB;
+  --color-purple: #8B5CF6;
+  --color-white: #FFFFFF;
+  --color-gray: #94A3B8;
+  --color-glass: rgba(16, 23, 42, 0.7);
+  --border-glass: rgba(255, 255, 255, 0.1);
+  --font-sans: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
